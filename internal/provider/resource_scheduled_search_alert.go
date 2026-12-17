@@ -226,7 +226,7 @@ func resourceScheduledSearchAlertRead(ctx context.Context, d *schema.ResourceDat
 	apiClient := m.(*client.Client)
 
 	// Parse composite ID
-	idParts := strings.Split(d.Id(), ":")
+	idParts := strings.SplitN(d.Id(), ":", 3)
 	if len(idParts) != 3 {
 		return diag.FromErr(fmt.Errorf("invalid ID format, expected region:response_id:rule_name"))
 	}
@@ -288,7 +288,7 @@ func resourceScheduledSearchAlertUpdate(ctx context.Context, d *schema.ResourceD
 	apiClient := m.(*client.Client)
 
 	// Parse composite ID
-	idParts := strings.Split(d.Id(), ":")
+	idParts := strings.SplitN(d.Id(), ":", 3)
 	if len(idParts) != 3 {
 		return diag.FromErr(fmt.Errorf("invalid ID format, expected region:alert_id:rule_name"))
 	}
@@ -317,7 +317,7 @@ func resourceScheduledSearchAlertDelete(ctx context.Context, d *schema.ResourceD
 	apiClient := m.(*client.Client)
 
 	// Parse composite ID
-	idParts := strings.Split(d.Id(), ":")
+	idParts := strings.SplitN(d.Id(), ":", 3)
 	if len(idParts) != 3 {
 		return diag.FromErr(fmt.Errorf("invalid ID format, expected region:alert_id:rule_name"))
 	}
