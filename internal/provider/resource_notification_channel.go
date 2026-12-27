@@ -303,10 +303,11 @@ func resourceNotificationChannelUpdate(ctx context.Context, d *schema.ResourceDa
 		Destination:  d.Get("destination").(string),
 		SendResolved: d.Get("send_resolved").(bool),
 		Property:     buildProperty(d),
+		// PUT replaces the channel, so always resend a configured override.
+		Timezone: d.Get("timezone").(string),
 	}
 
 	if d.HasChange("timezone") {
-		req.Timezone = d.Get("timezone").(string)
 		if req.Timezone == "" {
 			req.Timezone = "inherit"
 		}
