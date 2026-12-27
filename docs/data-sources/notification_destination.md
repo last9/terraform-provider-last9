@@ -52,3 +52,7 @@ output "destination_type" {
 - `global` (Boolean) Whether this is a global notification destination.
 - `send_resolved` (Boolean) Whether resolved notifications are sent.
 - `in_use` (Boolean) Whether this destination is currently in use.
+
+## Alert timezone
+
+`timezone` is the configured channel override. `effective_timezone` includes inheritance. `timezone_source` identifies channel, organization, default or unsupported. `display_format` distinguishes Teams from a raw webhook without displaying a URL.

@@ -11,6 +11,12 @@ Manages a Last9 notification channel. Notification channels define where alerts 
 
 For more information about setting up notification channels, see the [Notification Channels documentation](https://last9.io/docs/notification-channels/).
 
+## Alert timezone
+
+Set `timezone = "Asia/Kolkata"` to display Indian time, `"UTC"` for UTC or `"recipient"` for Slack viewer time. Omitting the argument inherits the organization alert default. Removing an override updates the channel in place. Teams uses `type = "generic_webhook"` with a recognized Teams URL. Raw webhooks and machine integrations keep their original payloads.
+
+Inspect `effective_timezone`, `timezone_source` and `display_format` to understand the result. An empty effective timezone with source `default` retains existing behavior. An empty source indicates an older API. Upgrade the API before setting a timezone.
+
 ## Supported Channel Types
 
 | Type | Description | Destination Format |

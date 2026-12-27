@@ -31,7 +31,7 @@ Ground truth for API routes: `last9-api/api/routes_v4.go` (OpenAPI is incomplete
 | Metric alerts (including recurring mute schedules) | `/entities/{id}/alert-rules` + KPIs | `last9_alert` | alert | `datadog_monitor` | ✅ |
 | Log alerts | `/logs_settings/scheduled_search` | `last9_scheduled_search_alert` | — | `datadog_monitor` (log) | ✅ |
 | Entity snooze | `/entities/{id}/snooze`, `/alert-rules/snooze` | `last9_alert_snooze` | — | `datadog_downtime` | ✅ |
-| Notification channels, including Slack/email service owner mentions | `/notification_settings` | `last9_notification_channel` | notification_channel | integrations / monitor notify | ✅ webhook headers and custom CA |
+| Notification channels, including Slack/email service owner mentions | `/notification_settings` | `last9_notification_channel` | notification_channel | integrations / monitor notify | ✅ webhook headers, custom CA and timezone |
 | Dashboards | `/dashboards` | `last9_dashboard` | — | `datadog_dashboard` | ✅ |
 | Synthetics | `/synthetic/checks` | `last9_synthetic_check` | — | `datadog_synthetics_test` | ✅ |
 | Changeboards | `/changeboards` | `last9_changeboard` | — | (no direct) | ✅ |
@@ -73,3 +73,5 @@ Aggregate scheduled searches require the full executable `resultant_query` pipel
 - ✅ Implemented in this coverage sweep (or already present)
 - ❌ Explicitly out of scope
 - Deferred = API exists; revisit if customer demand
+
+The organization alert default is managed by `last9_alert_notification_timezone` via `/settings/`.
