@@ -1,19 +1,37 @@
 ---
 page_title: "last9_alert_notification_timezone Resource - Last9"
-description: "Manage the organization default timezone for alert messages."
+subcategory: ""
+description: |-
+  Manages the organization default timezone for alert messages.
 ---
 
-# last9_alert_notification_timezone
+# last9_alert_notification_timezone (Resource)
 
-An administrator can manage one default per organization. This affects supported human-readable alerts. Existing channel overrides take precedence. Browser dates, reports and mute schedules stay independent.
+Manages the single organization default timezone for supported human-readable alerts. Channel overrides (`last9_notification_channel.timezone`) take precedence. Browser dates, reports and mute schedules stay independent. Managing it requires an administrator token.
 
-```hcl
+## Example Usage
+
+```terraform
 resource "last9_alert_notification_timezone" "default" {
   timezone = "Asia/Kolkata"
 }
 ```
 
-`timezone` is required. Use an IANA location or UTC. Destroy clears this preference and restores the existing channel behavior. Import any pre-existing preference with the organization slug before applying.
+## Schema
+
+### Required
+
+- `timezone` (String) Organization default alert timezone: an IANA location (e.g. `Asia/Kolkata`) or `UTC`. `recipient` is only valid on Slack channels.
+
+### Read-Only
+
+- `id` (String) The organization slug configured on the provider.
+
+Create fails when the organization already has a default; import it first. Destroy clears the default, restoring the previous channel behavior, and fails if the default changed outside Terraform since the last refresh. Older APIs that do not support the setting fail every operation.
+
+## Import
+
+Import an existing default with the provider's organization slug:
 
 ```shell
 terraform import last9_alert_notification_timezone.default example-org
