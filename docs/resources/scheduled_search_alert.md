@@ -214,3 +214,5 @@ Scheduled search alerts can be imported using the format `region:id:name`:
 ```shell
 terraform import last9_scheduled_search_alert.example ap-south-1:abc123:my-alert
 ```
+
+The name is the remainder after the first two separators, so it may contain colons.
