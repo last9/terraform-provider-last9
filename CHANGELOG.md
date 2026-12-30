@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **last9_alert** - Optional `on_no_data = "alert"` support for metric rules.
 - **last9_alert** - `greater_than_eq` and `less_than_eq` threshold fields for inclusive comparison operators.
+- **last9_alert_notification_timezone** - New singleton resource managing the organization default alert timezone.
+- **last9_notification_channel** - Optional `timezone` override, plus computed `effective_timezone`, `timezone_source` and `display_format` (also on the `last9_notification_destination` data source).
 
 ### Changed
 

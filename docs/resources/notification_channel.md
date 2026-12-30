@@ -11,6 +11,12 @@ Manages a Last9 notification channel. Notification channels define where alerts 
 
 For more information about setting up notification channels, see the [Notification Channels documentation](https://last9.io/docs/notification-channels/).
 
+## Alert timezone
+
+Set `timezone = "Asia/Kolkata"` to display Indian time, `"UTC"` for UTC or `"recipient"` for Slack viewer time. Omitting the argument inherits the organization alert default. Removing an override updates the channel in place. Teams uses `type = "generic_webhook"` with a recognized Teams URL. Raw webhooks and machine integrations keep their original payloads.
+
+Inspect `effective_timezone`, `timezone_source` and `display_format` to understand the result. An empty effective timezone with source `default` retains existing behavior. An empty source indicates an older API. Upgrade the API before setting a timezone.
+
 ## Supported Channel Types
 
 | Type | Description | Destination Format |
@@ -119,6 +125,7 @@ resource "last9_notification_channel" "webhook_with_ca" {
 - `webhook_ca_certificate` (String, Sensitive) CA certificate used to verify TLS for a `generic_webhook`. Set to an empty string to clear a configured certificate.
 - `slack_app_mode` (Boolean) Only valid for `type = "slack"`. When `true`, deliver via the Last9 Slack App (`chat.postMessage` via OAuth bot token) and treat `destination` as a Slack channel ID. When `false` or unset, deliver via Slack incoming webhook and treat `destination` as a `https://hooks.slack.com/` URL. **Force-new**: mode cannot be changed after the channel is created. New Slack channels must set this to `true`; the API no longer accepts new webhook Slack channels.
 - `service_owner_handle` (String) Comma-separated Slack handles or email addresses to mention. Only applicable for `slack` and `email` types.
+- `timezone` (String) Alert display timezone override: an IANA location, `UTC`, or `recipient` (Slack only). Omit to inherit the organization default; removing it updates the channel in place.
 
 ### Read-Only
 
@@ -128,6 +135,9 @@ resource "last9_notification_channel" "webhook_with_ca" {
 - `organization_id` (String) Organization ID.
 - `created_at` (String) Creation timestamp.
 - `updated_at` (String) Last update timestamp.
+- `effective_timezone` (String) Resolved alert display timezone, including inheritance; empty keeps the existing behavior.
+- `timezone_source` (String) Where `effective_timezone` comes from: `channel`, `organization`, `default` or `unsupported`; empty on older APIs.
+- `display_format` (String) Alert display format identified by the API (e.g. distinguishes Teams from a raw webhook).
 
 ## Webhook Payload Structure
 

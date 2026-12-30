@@ -1268,3 +1268,7 @@ All API calls require authentication via the `X-LAST9-API-TOKEN` header:
 **List-based CRUD Limitation**: Drop Rules and Forward Rules use a list-based pattern where the entire list is replaced on each operation. This has inherent race conditions - concurrent Terraform runs could overwrite each other's changes.
 
 **Auto-fetch Default Cluster**: Drop Rules and Forward Rules will automatically fetch the default cluster for the region if `cluster_id` is not specified. The provider calls `GET /clusters?region={region}` and uses the cluster marked with `default: true`.
+
+## Alert timezone
+
+Channel-only timezone edits PATCH `/notification_settings/{id}`. Combined edits use PUT. Refresh reads the list. The singleton organization default uses GET and PATCH `/settings/`. Destroy clears only the preference.

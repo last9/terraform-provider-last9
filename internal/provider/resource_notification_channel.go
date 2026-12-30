@@ -47,6 +47,10 @@ func resourceNotificationChannel() *schema.Resource {
 				Sensitive:   true,
 				Description: "Destination address: webhook URL, email address, or API key depending on type",
 			},
+			"timezone":           {Type: schema.TypeString, Optional: true, ValidateFunc: validateAlertZone, Description: "IANA location, UTC or recipient for Slack. Omit to inherit."},
+			"effective_timezone": {Type: schema.TypeString, Computed: true, Description: "Resolved alert display timezone, empty for default behavior."},
+			"timezone_source":    {Type: schema.TypeString, Computed: true, Description: "channel, organization, default or unsupported."},
+			"display_format":     {Type: schema.TypeString, Computed: true, Description: "Alert display format identified by the API."},
 			"send_resolved": {
 				Type:        schema.TypeBool,
 				Optional:    true,
@@ -112,6 +116,9 @@ func resourceNotificationChannel() *schema.Resource {
 // validateNotificationChannel enforces type-specific destination/option constraints.
 func validateNotificationChannel(ctx context.Context, d *schema.ResourceDiff, m interface{}) error {
 	channelType := d.Get("type").(string)
+	if d.Get("timezone") == "recipient" && channelType != "slack" {
+		return fmt.Errorf("recipient requires a Slack channel")
+	}
 	headers := d.Get("headers").(map[string]interface{})
 	slackAppMode := d.Get("slack_app_mode").(bool)
 	destination := d.Get("destination").(string)
@@ -194,6 +201,7 @@ func resourceNotificationChannelCreate(ctx context.Context, d *schema.ResourceDa
 	apiClient := m.(*client.Client)
 
 	req := &client.NotificationChannelRequest{
+		Timezone:     d.Get("timezone").(string),
 		Name:         d.Get("name").(string),
 		Type:         d.Get("type").(string),
 		Destination:  d.Get("destination").(string),
@@ -207,6 +215,9 @@ func resourceNotificationChannelCreate(ctx context.Context, d *schema.ResourceDa
 	}
 
 	d.SetId(strconv.Itoa(channel.ID))
+	if req.Timezone != "" && channel.Timezone != req.Timezone {
+		return diag.Errorf("channel %d was created but its timezone was not confirmed, refresh before retrying", channel.ID)
+	}
 
 	return resourceNotificationChannelRead(ctx, d, m)
 }
@@ -229,6 +240,7 @@ func resourceNotificationChannelRead(ctx context.Context, d *schema.ResourceData
 		return diag.FromErr(fmt.Errorf("failed to read notification channel: %w", err))
 	}
 
+	setChannelTimezone(d, channel)
 	d.Set("name", channel.Name)
 	d.Set("type", channel.Type)
 	d.Set("destination", channel.Destination)
@@ -291,11 +303,27 @@ func resourceNotificationChannelUpdate(ctx context.Context, d *schema.ResourceDa
 		Destination:  d.Get("destination").(string),
 		SendResolved: d.Get("send_resolved").(bool),
 		Property:     buildProperty(d),
+		// PUT replaces the channel, so always resend a configured override.
+		Timezone: d.Get("timezone").(string),
 	}
 
-	_, err = apiClient.UpdateNotificationDestination(id, req)
+	if d.HasChange("timezone") {
+		if req.Timezone == "" {
+			req.Timezone = "inherit"
+		}
+		if !d.HasChanges("name", "destination", "send_resolved", "headers", "webhook_ca_certificate", "service_owner_handle") {
+			if err := apiClient.Patch(fmt.Sprintf("/notification_settings/%d", id), map[string]string{"timezone": req.Timezone}, nil); err != nil {
+				return diag.FromErr(err)
+			}
+			return resourceNotificationChannelRead(ctx, d, m)
+		}
+	}
+	updated, err := apiClient.UpdateNotificationDestination(id, req)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to update notification channel: %w", err))
+	}
+	if req.Timezone != "" && (updated.TimezoneSource == "" || updated.Timezone != d.Get("timezone").(string)) {
+		return diag.Errorf("channel timezone was not confirmed, refresh before retrying")
 	}
 
 	return resourceNotificationChannelRead(ctx, d, m)

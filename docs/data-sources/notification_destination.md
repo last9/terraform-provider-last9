@@ -52,3 +52,7 @@ output "destination_type" {
 - `global` (Boolean) Whether this is a global notification destination.
 - `send_resolved` (Boolean) Whether resolved notifications are sent.
 - `in_use` (Boolean) Whether this destination is currently in use.
+- `timezone` (String) Configured alert timezone override; empty when the channel inherits.
+- `effective_timezone` (String) Resolved alert display timezone, including inheritance; empty keeps the existing behavior.
+- `timezone_source` (String) Where `effective_timezone` comes from: `channel`, `organization`, `default` or `unsupported`.
+- `display_format` (String) Alert display format identified by the API (e.g. distinguishes Teams from a raw webhook without exposing its URL).

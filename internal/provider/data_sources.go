@@ -160,6 +160,10 @@ func dataSourceNotificationDestination() *schema.Resource {
 				Computed:    true,
 				Description: "Whether destination is globally available",
 			},
+			"timezone":           {Type: schema.TypeString, Computed: true, Description: "Configured override, empty for inheritance."},
+			"effective_timezone": {Type: schema.TypeString, Computed: true, Description: "Resolved alert display timezone, empty for default behavior."},
+			"timezone_source":    {Type: schema.TypeString, Computed: true, Description: "channel, organization, default or unsupported."},
+			"display_format":     {Type: schema.TypeString, Computed: true, Description: "Alert display format identified by the API."},
 			"send_resolved": {
 				Type:        schema.TypeBool,
 				Computed:    true,
@@ -214,6 +218,7 @@ func dataSourceNotificationDestinationRead(ctx context.Context, d *schema.Resour
 
 	// Set resource data
 	d.SetId(fmt.Sprintf("%d", destination.ID))
+	setChannelTimezone(d, destination)
 	d.Set("name", destination.Name)
 	d.Set("type", destination.Type)
 	d.Set("destination", destination.Destination)

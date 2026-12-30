@@ -871,25 +871,29 @@ type PartitionConfigResponse struct {
 
 // Notification Destination Types
 type NotificationDestination struct {
-	ID             int                    `json:"id"`
-	OrganizationID string                 `json:"organization_id"`
-	Name           string                 `json:"name"`
-	Destination    string                 `json:"destination"`
-	Namespace      string                 `json:"namespace"`
-	Service        string                 `json:"service"`
-	Type           string                 `json:"type"` // email, slack, pagerduty, webhook, etc.
-	SnoozeUntil    int64                  `json:"snooze_until"`
-	Global         bool                   `json:"global"`
-	Priority       int                    `json:"priority"`
-	Property       map[string]interface{} `json:"property"`
-	InUse          bool                   `json:"in_use"`
-	Usage          map[string]int         `json:"usage"`
-	ServiceFqid    string                 `json:"service_fqid"`
-	Severity       string                 `json:"severity"`
-	CreatedAt      string                 `json:"created_at"`
-	UpdatedAt      string                 `json:"updated_at"`
-	Services       []string               `json:"services"`
-	SendResolved   bool                   `json:"send_resolved"`
+	Timezone          string                 `json:"timezone,omitempty"`
+	EffectiveTimezone string                 `json:"effective_timezone,omitempty"`
+	TimezoneSource    string                 `json:"timezone_source,omitempty"`
+	DisplayFormat     string                 `json:"display_format,omitempty"`
+	ID                int                    `json:"id"`
+	OrganizationID    string                 `json:"organization_id"`
+	Name              string                 `json:"name"`
+	Destination       string                 `json:"destination"`
+	Namespace         string                 `json:"namespace"`
+	Service           string                 `json:"service"`
+	Type              string                 `json:"type"` // email, slack, pagerduty, webhook, etc.
+	SnoozeUntil       int64                  `json:"snooze_until"`
+	Global            bool                   `json:"global"`
+	Priority          int                    `json:"priority"`
+	Property          map[string]interface{} `json:"property"`
+	InUse             bool                   `json:"in_use"`
+	Usage             map[string]int         `json:"usage"`
+	ServiceFqid       string                 `json:"service_fqid"`
+	Severity          string                 `json:"severity"`
+	CreatedAt         string                 `json:"created_at"`
+	UpdatedAt         string                 `json:"updated_at"`
+	Services          []string               `json:"services"`
+	SendResolved      bool                   `json:"send_resolved"`
 }
 
 // NotificationDestinationsResponse is kept for backward compatibility but the API returns an array directly
@@ -960,6 +964,24 @@ func (f *ScheduledSearchAlertFull) ToScheduledSearchAlert() ScheduledSearchAlert
 		RuleType:      f.RuleType,
 		Properties:    f.Properties,
 	}
+}
+
+func (c *Client) OrganizationSlug() string { return c.config.Org }
+
+func (c *Client) AlertNotificationTimezone() (string, error) {
+	var result struct {
+		Supported  bool `json:"alert_notification_timezone_supported"`
+		Properties struct {
+			Timezone string `json:"alert_notification_timezone"`
+		} `json:"properties"`
+	}
+	if err := c.Get("/settings/", &result); err != nil {
+		return "", err
+	}
+	if !result.Supported {
+		return "", fmt.Errorf("organization alert timezone not supported by this API")
+	}
+	return result.Properties.Timezone, nil
 }
 
 // Notification Destination methods
@@ -1348,6 +1370,7 @@ type NotificationSettingProperty struct {
 
 // NotificationChannelRequest represents the request body for creating/updating a notification channel
 type NotificationChannelRequest struct {
+	Timezone     string                       `json:"timezone,omitempty"`
 	Name         string                       `json:"name"`
 	Type         string                       `json:"type"`
 	Destination  string                       `json:"destination"`
