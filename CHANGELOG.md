@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **last9_scheduled_search_alert** - Support colons in alert names across create, import, update, and destroy.
+
 ### Added
 
 - **last9_alert** - Optional `on_no_data = "alert"` support for metric rules.

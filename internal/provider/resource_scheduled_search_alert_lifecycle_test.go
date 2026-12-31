@@ -92,6 +92,51 @@ func TestScheduledSearchAlertImportedPipelineSurvivesUnrelatedUpdate(t *testing.
 	}
 }
 
+func TestScheduledSearchAlertNameWithColonSupportsLifecycle(t *testing.T) {
+	const alertID = "search-1"
+	var stored map[string]json.RawMessage
+	deleted := false
+	c := reviewClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPost, http.MethodPut:
+			if err := json.NewDecoder(r.Body).Decode(&stored); err != nil {
+				t.Fatal(err)
+			}
+			stored["id"] = json.RawMessage(`"` + alertID + `"`)
+			fmt.Fprint(w, mustJSON(t, stored))
+		case http.MethodGet:
+			fmt.Fprintf(w, "[%s]", mustJSON(t, stored))
+		case http.MethodDelete:
+			if !strings.HasSuffix(r.URL.Path, "/logs_settings/scheduled_search/"+alertID) {
+				t.Errorf("unexpected delete endpoint: %s", r.URL.Path)
+			}
+			deleted = true
+		default:
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+
+	r := resourceScheduledSearchAlert()
+	config := scheduledSearchResourceConfig("IBM i: job waiting for reply", true)
+	state := applyScheduledSearchConfig(t, r, nil, config, c)
+	if got, want := state.ID, "us-east-1:"+alertID+":IBM i: job waiting for reply"; got != want {
+		t.Fatalf("ID = %q, want %q", got, want)
+	}
+
+	config["name"] = "IBM i: job waiting for detail"
+	state = applyScheduledSearchConfig(t, r, state, config, c)
+
+	d := schema.TestResourceDataRaw(t, r.Schema, config)
+	d.SetId(state.ID)
+	if diags := r.DeleteContext(context.Background(), d, c); diags.HasError() {
+		t.Fatal(diags)
+	}
+	if !deleted {
+		t.Fatal("delete API was not called")
+	}
+}
+
 func TestScheduledSearchAlertRejectsSourceChangeWithoutPipeline(t *testing.T) {
 	calls := 0
 	c := reviewClient(t, func(w http.ResponseWriter, r *http.Request) {
