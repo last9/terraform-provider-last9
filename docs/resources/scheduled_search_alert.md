@@ -142,6 +142,20 @@ resource "last9_scheduled_search_alert" "errors_by_service" {
 }
 ```
 
+### No Data Alert
+
+```terraform
+resource "last9_scheduled_search_alert" "checkout_logs" {
+  # ... query, resultant_query, post_processor, threshold as above ...
+  search_frequency = 300
+  on_no_data       = "alert"
+}
+```
+
+With `on_no_data = "alert"`, Last9 raises a distinct **No data** alert after the search has produced no results for twice `search_frequency` (rounded up to whole minutes) plus 2 minutes, e.g. 12 minutes for a 300-second frequency. This also applies to a search that has never matched: the timer starts when the setting is turned on. After results return, the No data alert resolves through the normal cool-off, typically in about 11 minutes.
+
+Use it for searches that should always match, such as a heartbeat or request log. Do not enable it on searches where no matches are normal, like an error-count rule: it would fire whenever nothing goes wrong.
+
 ## Schema
 
 ### Required
@@ -160,6 +174,7 @@ resource "last9_scheduled_search_alert" "errors_by_service" {
 - `physical_index` (String) Physical index to search. Default: `logs`.
 - `telemetry` (String) Telemetry type. Default: `logs`.
 - `resultant_query` (String, Optional+Computed) Full executable aggregate pipeline. Required for aggregate creates and when `query` or `post_processor` changes; omitted configuration preserves the imported value on unrelated edits.
+- `on_no_data` (String) Set to `alert` to raise a distinct No data alert after twice `search_frequency` plus 2 minutes without results. Omit to disable it; removing it turns the setting off. See [No Data Alert](#no-data-alert).
 
 ### Resultant Query
 

@@ -36,8 +36,13 @@ func TestScheduledSearchAlertImportedPipelineSurvivesUnrelatedUpdate(t *testing.
 				return
 			}
 			stored["id"] = json.RawMessage(`"search-1"`)
+			stored["entity_id"] = json.RawMessage(`"entity-1"`)
 			fmt.Fprint(w, mustJSON(t, stored))
 		case http.MethodGet:
+			if strings.HasSuffix(r.URL.Path, "/entities/entity-1/alert-rules") {
+				fmt.Fprint(w, scheduledSearchAlertRulesResponse)
+				return
+			}
 			if !strings.HasSuffix(r.URL.Path, "/logs_settings/scheduled_search") || r.URL.Query().Get("region") != "us-east-1" {
 				t.Errorf("unexpected scheduled-search read endpoint: %s?%s", r.URL.Path, r.URL.RawQuery)
 			}
@@ -103,8 +108,13 @@ func TestScheduledSearchAlertNameWithColonSupportsLifecycle(t *testing.T) {
 				t.Fatal(err)
 			}
 			stored["id"] = json.RawMessage(`"` + alertID + `"`)
+			stored["entity_id"] = json.RawMessage(`"entity-1"`)
 			fmt.Fprint(w, mustJSON(t, stored))
 		case http.MethodGet:
+			if strings.HasSuffix(r.URL.Path, "/entities/entity-1/alert-rules") {
+				fmt.Fprint(w, scheduledSearchAlertRulesResponse)
+				return
+			}
 			fmt.Fprintf(w, "[%s]", mustJSON(t, stored))
 		case http.MethodDelete:
 			if !strings.HasSuffix(r.URL.Path, "/logs_settings/scheduled_search/"+alertID) {
@@ -302,6 +312,10 @@ func TestScheduledSearchAlertPlanDistinguishesOmittedAndUnknownPipeline(t *testi
 		})
 	}
 }
+
+// scheduledSearchAlertRulesResponse is the entity alert-rule list Read
+// consults for on_no_data.
+const scheduledSearchAlertRulesResponse = `{"rules":[{"id":"rule-1","entity_id":"entity-1","on_no_data":null}]}`
 
 func ctyValuePtr(value cty.Value) *cty.Value { return &value }
 

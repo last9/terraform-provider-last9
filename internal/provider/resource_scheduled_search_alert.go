@@ -168,6 +168,12 @@ func resourceScheduledSearchAlert() *schema.Resource {
 					Type: schema.TypeInt,
 				},
 			},
+			"on_no_data": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Description:  "Set to \"alert\" to raise a No data alert when the search's results stop arriving. Omit to turn it off.",
+				ValidateFunc: validation.StringInSlice([]string{"alert"}, false),
+			},
 		},
 		CustomizeDiff: validateScheduledSearchResultantQueryDiff,
 	}
@@ -276,6 +282,18 @@ func resourceScheduledSearchAlertRead(ctx context.Context, d *schema.ResourceDat
 		},
 	}
 	d.Set("threshold", threshold)
+
+	// on_no_data lives on the search's alert rule; the scheduled-search
+	// response does not carry it.
+	rule, err := apiClient.ScheduledSearchAlertRule(alert)
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("failed to read scheduled search alert rule: %w", err))
+	}
+	onNoData := ""
+	if rule.OnNoData != nil {
+		onNoData = *rule.OnNoData
+	}
+	d.Set("on_no_data", onNoData)
 
 	// Note: We don't update alert_destinations from the API response because
 	// the API returns internal association IDs, not the original notification
@@ -390,6 +408,13 @@ func buildScheduledSearchAlert(d *schema.ResourceData, apiClient *client.Client)
 			AlertDestinations: alertDestinations,
 			Threshold:         threshold,
 		},
+	}
+
+	// The API keeps the current setting when on_no_data is absent, so an
+	// update must send "" to turn it off. Create omits it when unset.
+	onNoData := d.Get("on_no_data").(string)
+	if onNoData != "" || d.Id() != "" {
+		alert.OnNoData = &onNoData
 	}
 
 	return alert, nil
