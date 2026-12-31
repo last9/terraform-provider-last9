@@ -322,6 +322,9 @@ resource "last9_scheduled_search_alert" "low_activity" {
     value    = 10
   }
 
+  # Also alert when the search stops producing results (after 22 minutes)
+  on_no_data = "alert"
+
   alert_destinations = [
     data.last9_notification_destination.slack_alerts.id
   ]

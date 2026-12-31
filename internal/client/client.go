@@ -493,6 +493,15 @@ func (c *Client) GetAlert(entityID, alertID string) (*Alert, error) {
 	return &alert, err
 }
 
+// ListAlerts returns every alert rule of an entity.
+func (c *Client) ListAlerts(entityID string) ([]Alert, error) {
+	var result struct {
+		Rules []Alert `json:"rules"`
+	}
+	err := c.Get(fmt.Sprintf("/entities/%s/alert-rules", entityID), &result)
+	return result.Rules, err
+}
+
 func (c *Client) CreateAlert(entityID string, alert *AlertCreateRequest) (*Alert, error) {
 	var result Alert
 	err := c.Post(fmt.Sprintf("/entities/%s/alert-rules", entityID), alert, &result)
@@ -901,6 +910,9 @@ type ScheduledSearchAlert struct {
 	PhysicalIndex string                    `json:"physical_index"`
 	RuleType      string                    `json:"rule_type"`
 	Properties    ScheduledSearchProperties `json:"properties"`
+	// OnNoData is "alert" to turn the No data alert on and "" to turn it off;
+	// nil leaves the rule's current setting unchanged.
+	OnNoData *string `json:"on_no_data,omitempty"`
 }
 
 type ScheduledSearchProperties struct {
@@ -960,6 +972,20 @@ func (f *ScheduledSearchAlertFull) ToScheduledSearchAlert() ScheduledSearchAlert
 		RuleType:      f.RuleType,
 		Properties:    f.Properties,
 	}
+}
+
+// ScheduledSearchAlertRule returns the alert rule a scheduled search alerts
+// through. The scheduled-search API creates exactly one rule on the search's
+// entity and keeps settings such as on_no_data there, not in the search.
+func (c *Client) ScheduledSearchAlertRule(alert *ScheduledSearchAlertFull) (*Alert, error) {
+	rules, err := c.ListAlerts(alert.EntityID)
+	if err != nil {
+		return nil, err
+	}
+	if len(rules) == 0 {
+		return nil, fmt.Errorf("scheduled search %q has no alert rule on entity %s", alert.RuleName, alert.EntityID)
+	}
+	return &rules[0], nil
 }
 
 // Notification Destination methods

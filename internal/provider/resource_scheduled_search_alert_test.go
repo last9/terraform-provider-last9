@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
@@ -343,6 +344,37 @@ func TestAccScheduledSearchAlert_update(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "threshold.0.value", "200"),
 					resource.TestCheckResourceAttr(resourceName, "search_frequency", "600"),
 				),
+			},
+		},
+	})
+}
+
+func TestAccScheduledSearchAlert_onNoData(t *testing.T) {
+	var alertID string
+	resourceName := "last9_scheduled_search_alert.test"
+	region := os.Getenv("LAST9_TEST_REGION")
+	if region == "" {
+		region = "ap-south-1"
+	}
+	withNoData := strings.Replace(testAccScheduledSearchAlertConfig_basic(region),
+		"search_frequency = 300", "search_frequency = 300\n  on_no_data       = \"alert\"", 1)
+
+	// resource.Test re-plans after each step and fails on a non-empty plan.
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { testAccPreCheckWithDelete(t) },
+		ProviderFactories: testAccProviderFactories(),
+		CheckDestroy:      testAccCheckScheduledSearchAlertDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: withNoData,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckScheduledSearchAlertExists(resourceName, &alertID),
+					resource.TestCheckResourceAttr(resourceName, "on_no_data", "alert"),
+				),
+			},
+			{
+				Config: testAccScheduledSearchAlertConfig_basic(region),
+				Check:  resource.TestCheckResourceAttr(resourceName, "on_no_data", ""),
 			},
 		},
 	})
